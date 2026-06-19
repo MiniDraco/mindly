@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mindly</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-dark">
+  <header class="toolbar">
+    <div class="brand">Mindly</div>
+
+    <button id="btn-maps" class="map-name-btn" title="Open map library (M)">
+      <span id="map-name">Untitled</span>
+      <span class="map-name-caret">&#9662;</span>
+    </button>
+
+    <div class="actions">
+      <button id="btn-new" title="Clear and start a new map">New</button>
+      <button id="btn-add" title="Add a node at the center of the view">Add Node</button>
+      <button id="btn-fit" title="Fit all nodes to view (F)">Fit</button>
+      <button id="btn-tidy" title="Auto-arrange into a clean tree layout (L)">Tidy</button>
+      <span class="divider"></span>
+      <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
+      <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo">&#x21B7;</button>
+      <span class="divider"></span>
+      <button id="btn-export" title="Export map (JSON, Markdown, OPML, SVG, PNG)">Export &#9662;</button>
+      <button id="btn-import" title="Import (JSON, OPML, Markdown)">Import &#9662;</button>
+      <input type="file" id="file-input" hidden />
+      <span class="divider"></span>
+      <button id="btn-notes" title="Toggle notes panel (N)">Notes</button>
+    </div>
+
+    <div class="search-wrap">
+      <input id="search-input" class="search-input" type="search" placeholder="Search…  (Ctrl+F)" autocomplete="off" />
+      <span id="search-count" class="search-count"></span>
+    </div>
+
+    <button id="btn-theme" class="icon-btn theme-btn" title="Toggle light / dark theme" aria-label="Toggle theme">&#x263D;</button>
+    <button id="btn-help" class="icon-btn" title="Keyboard shortcuts (?)" aria-label="Help">?</button>
+  </header>
+
+  <main id="canvas" class="canvas">
+    <div id="world" class="world">
+      <svg id="links" class="links" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="hover-hint" class="hover-hint">Double-click anywhere to add a node</div>
+  </main>
+
+  <aside id="maps-panel" class="maps-panel" aria-hidden="true">
+    <div class="maps-header">
+      <span class="panel-title">My Maps</span>
+      <button id="btn-maps-close" class="icon-btn" title="Close (M)" aria-label="Close maps">&times;</button>
+    </div>
+    <div class="maps-body">
+      <button id="btn-new-map" class="primary-action">+ New blank map</button>
+      <div class="maps-section">
+        <h3>Saved</h3>
+        <ul id="maps-list" class="maps-list"></ul>
+      </div>
+      <div class="maps-section">
+        <h3>Templates</h3>
+        <ul id="templates-list" class="maps-list"></ul>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="notes-panel" class="notes-panel" aria-hidden="true">
+    <div class="notes-header">
+      <span id="notes-title">Select a node</span>
+      <button id="btn-notes-close" class="icon-btn" title="Close (N)" aria-label="Close notes">&times;</button>
+    </div>
+    <div class="notes-body">
+      <label class="field-label">
+        <span>Icon</span>
+        <input id="notes-icon" class="text-input notes-icon-input" type="text" maxlength="4" placeholder="emoji — e.g. 💡  ✅  🔥" />
+      </label>
+      <label class="field-label">
+        <span>Link</span>
+        <input id="notes-url" class="text-input" type="url" placeholder="https://…" />
+      </label>
+      <label class="field-label">
+        <span>Size</span>
+        <select id="notes-size" class="text-input">
+          <option value="sm">Small</option>
+          <option value="md" selected>Normal</option>
+          <option value="lg">Large</option>
+          <option value="xl">Huge</option>
+        </select>
+      </label>
+      <label class="field-label notes-textarea-label">
+        <span>Notes</span>
+        <textarea id="notes-text" class="text-input notes-textarea"
+                  placeholder="Long-form notes for this node. Supports plain text."></textarea>
+      </label>
+      <div class="notes-foot">
+        <span class="muted">Notes auto-save with the map.</span>
+        <a id="notes-open-link" href="#" target="_blank" rel="noopener noreferrer" class="link-action" hidden>Open link &rarr;</a>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="status-bar">
+    <div id="status" class="status">Ready</div>
+    <div class="map-stats" id="map-stats"></div>
+    <div class="zoom-controls">
+      <button id="btn-zoom-out" class="icon-btn" title="Zoom out (Ctrl+-)" aria-label="Zoom out">&#x2212;</button>
+      <button id="btn-zoom-reset" class="zoom-label-btn" title="Reset zoom (Ctrl+0)" aria-label="Reset zoom">
+        <span id="zoom-label">100%</span>
+      </button>
+      <button id="btn-zoom-in" class="icon-btn" title="Zoom in (Ctrl+=)" aria-label="Zoom in">+</button>
+    </div>
+  </footer>
+
+  <div id="context-menu" class="context-menu" role="menu"></div>
+
+  <div id="help-modal" class="modal" role="dialog" aria-hidden="true" aria-labelledby="help-title">
+    <div class="modal-content">
+      <h2 id="help-title">Mindly &mdash; Shortcuts</h2>
+
+      <div class="shortcut-grid">
+        <div class="shortcut-section">
+          <h3>Nodes</h3>
+          <div><span><kbd>Dbl-click</kbd> empty</span><em>New root node</em></div>
+          <div><span><kbd>Tab</kbd></span><em>Add child of selected</em></div>
+          <div><span><kbd>Enter</kbd></span><em>Add sibling of selected</em></div>
+          <div><span><kbd>Shift</kbd>+<kbd>Enter</kbd> (editing)</span><em>Line break inside node</em></div>
+          <div><span><kbd>F2</kbd> &middot; <kbd>Dbl-click</kbd></span><em>Rename selected</em></div>
+          <div><span><kbd>Del</kbd> &middot; <kbd>Backspace</kbd></span><em>Delete (with children)</em></div>
+          <div><span><kbd>C</kbd></span><em>Collapse / expand subtree</em></div>
+          <div><span><kbd>1</kbd>&hellip;<kbd>5</kbd></span><em>Color tag &middot; <kbd>0</kbd> clears</em></div>
+          <div><span><kbd>&#x2190;</kbd><kbd>&#x2191;</kbd><kbd>&#x2193;</kbd><kbd>&#x2192;</kbd></span><em>Move selection</em></div>
+          <div><span>Drag node</span><em>Move &mdash; subtree follows</em></div>
+          <div><span><kbd>Alt</kbd>+drag node</span><em>Move just the node</em></div>
+          <div><span><kbd>Shift</kbd>+drag onto node</span><em>Re-parent</em></div>
+          <div><span>Right-click node</span><em>Context menu</em></div>
+          <div><span><kbd>N</kbd></span><em>Open / close notes panel</em></div>
+        </div>
+
+        <div class="shortcut-section">
+          <h3>View &amp; search</h3>
+          <div><span>Mouse wheel</span><em>Zoom around cursor</em></div>
+          <div><span><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>&minus;</kbd> / <kbd>0</kbd></span><em>Zoom in / out / reset</em></div>
+          <div><span><kbd>Space</kbd>+drag &middot; middle-drag</span><em>Pan</em></div>
+          <div><span><kbd>F</kbd></span><em>Fit all to view</em></div>
+          <div><span><kbd>L</kbd></span><em>Tidy / auto-layout</em></div>
+          <div><span><kbd>Ctrl</kbd>+<kbd>F</kbd></span><em>Search nodes</em></div>
+          <div><span><kbd>Enter</kbd> in search</span><em>Next match</em></div>
+          <div><span><kbd>Shift</kbd>+<kbd>Enter</kbd> in search</span><em>Previous match</em></div>
+        </div>
+
+        <div class="shortcut-section">
+          <h3>History</h3>
+          <div><span><kbd>Ctrl</kbd>+<kbd>Z</kbd></span><em>Undo</em></div>
+          <div><span><kbd>Ctrl</kbd>+<kbd>Y</kbd> &middot; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></span><em>Redo</em></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span class="muted">Auto-saved to your browser. Use Export to back up.</span>
+        <button id="btn-help-close" class="primary">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
